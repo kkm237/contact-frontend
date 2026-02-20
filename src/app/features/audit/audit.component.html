@@ -1,0 +1,118 @@
+<div class="fade-in">
+  <div class="page-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h2 class="page-title">🔍 Audit & Journaux d'activité</h2>
+        <p class="page-subtitle">Traçabilité complète des actions utilisateurs</p>
+      </div>
+      @if (isAdmin()) {
+        <div style="display:flex;gap:.75rem;">
+          <button class="btn" [class.btn-primary]="viewMode() === 'all'" [class.btn-ghost]="viewMode() !== 'all'" (click)="setMode('all')">Tous les logs</button>
+          <button class="btn" [class.btn-primary]="viewMode() === 'me'" [class.btn-ghost]="viewMode() !== 'me'" (click)="setMode('me')">Mes logs</button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="card mb-2">
+    <div class="card-body" style="padding:1rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;">
+      <span class="text-sm text-muted">Filtrer par statut :</span>
+      <button class="btn btn-sm" [class.btn-primary]="statusFilter() === ''" [class.btn-ghost]="statusFilter() !== ''" (click)="filterStatus('')">Tous</button>
+      <button class="btn btn-sm" [class.btn-primary]="statusFilter() === 'SUCCESS'" [class.btn-ghost]="statusFilter() !== 'SUCCESS'" (click)="filterStatus('SUCCESS')">✓ Succès</button>
+      <button class="btn btn-sm" [class.btn-primary]="statusFilter() === 'FAILURE'" [class.btn-ghost]="statusFilter() !== 'FAILURE'" (click)="filterStatus('FAILURE')">✕ Échec</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="spinner-wrap"><div class="spinner"></div></div>
+  } @else {
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+          <tr>
+            <th>Date</th>
+            <th>Action</th>
+            <th>Utilisateur</th>
+            <th class="hide-mobile">Entité</th>
+            <th class="hide-mobile">IP</th>
+            <th>Statut</th>
+            <th class="hide-mobile">Détails</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (log of filteredLogs(); track log.id) {
+              <tr>
+                <td>
+                  <div style="font-size:.8125rem;font-weight:600;">{{ log.createdAt | date:'dd/MM HH:mm' }}</div>
+                  <div class="text-sm text-muted hide-mobile">{{ log.createdAt | date:'ss' }}s</div>
+                </td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:.5rem;">
+                    <span>{{ getActionIcon(log.action) }}</span>
+                    <span style="font-size:.875rem;font-weight:500;">{{ formatAction(log.action) }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <div class="avatar avatar-blue" style="width:28px;height:28px;font-size:.7rem;">
+                      {{ log.username?.substring(0, 2)!.toUpperCase() || '?' }}
+                    </div>
+                    <span style="font-size:.875rem;">{{ log.username || '—' }}</span>
+                  </div>
+                </td>
+                <td class="hide-mobile">
+                  <div style="font-size:.8125rem;">
+                    @if (log.entityType) {
+                      <span class="chip" style="font-size:.7rem;padding:2px 8px;">{{ log.entityType }}</span>
+                    }
+                    <div class="text-sm text-muted mt-1">{{ log.entityName || '—' }}</div>
+                  </div>
+                </td>
+                <td class="hide-mobile">
+                  <code style="font-size:.8rem;color:var(--grey-600);">{{ log.ipAddress || '—' }}</code>
+                </td>
+                <td>
+                      <span class="badge"
+                            [class.badge-success]="log.status === 'SUCCESS'"
+                            [class.badge-danger]="log.status === 'FAILURE'"
+                            [class.badge-orange]="log.status === 'WARNING'">
+                        {{ log.status === 'SUCCESS' ? '✓' : log.status === 'FAILURE' ? '✕' : '⚠' }}
+                        {{ log.status }}
+                      </span>
+                </td>
+                <td class="hide-mobile">
+                      <span class="text-sm text-muted" style="max-width:200px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        {{ log.details || '—' }}
+                      </span>
+                </td>
+              </tr>
+            }
+            @if (filteredLogs().length === 0) {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state" style="padding:2rem;">
+                    <div class="empty-icon">📭</div>
+                    <div class="empty-title">Aucun log trouvé</div>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (page()?.totalPages && page()!.totalPages > 1) {
+        <div class="pagination">
+          <span class="pagination-info">{{ page()!.totalElements }} entrées</span>
+          <div class="pagination-controls">
+            <button class="page-btn" (click)="goToPage(currentPage() - 1)" [disabled]="page()!.first">‹</button>
+            <span style="padding: 0 .5rem; font-size: .875rem;">Page {{ currentPage() + 1 }} / {{ page()!.totalPages }}</span>
+            <button class="page-btn" (click)="goToPage(currentPage() + 1)" [disabled]="page()!.last">›</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

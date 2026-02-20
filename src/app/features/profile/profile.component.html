@@ -1,0 +1,160 @@
+<div class="fade-in">
+  <div class="page-header">
+    <h2 class="page-title">⚙️ Mon Profil</h2>
+    <p class="page-subtitle">Gérez vos informations personnelles</p>
+  </div>
+
+  <div class="profile-grid">
+    <!-- Profile Card -->
+    <div>
+      <div class="card">
+        <div class="profile-avatar-card">
+          <div class="avatar-lg" [class.avatar-orange]="isAdmin()" [class.avatar-blue]="!isAdmin()">
+            {{ getInitials() }}
+          </div>
+          <div>
+            <h3>{{ user()?.firstName || '' }} {{ user()?.lastName || '' }}</h3>
+            <p class="text-muted">&#64;{{ user()?.username }}</p>
+          </div>
+          <span class="badge" [class.badge-orange]="isAdmin()" [class.badge-blue]="!isAdmin()">
+                {{ isAdmin() ? '🛡️ Administrateur' : '👤 Utilisateur' }}
+              </span>
+          <div class="divider w-full"></div>
+          <div style="text-align:left;width:100%;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:.5rem;">
+              <span class="text-sm text-muted">Email</span>
+              <span class="text-sm font-bold">{{ user()?.email }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:.5rem;">
+              <span class="text-sm text-muted">Statut</span>
+              <span class="badge badge-success" style="font-size:.7rem;">✓ Actif</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span class="text-sm text-muted">Membre depuis</span>
+              <span class="text-sm">{{ user()?.createdAt | date:'dd/MM/yy' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-2">
+        <div class="card-header"><h4>📊 Mes statistiques</h4></div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--grey-100);">
+            <span class="text-sm text-muted">Mes contacts</span>
+            <span class="stat-number" style="font-size:1.5rem;">{{ myStats()?.contactCount || 0 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Forms -->
+    <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+      <!-- Edit Profile -->
+      <div class="card">
+        <div class="card-header"><h3>✏️ Modifier mes informations</h3></div>
+        <div class="card-body">
+          @if (profileSuccess()) {
+            <div class="alert alert-success mb-2">✓ Profil mis à jour avec succès</div>
+          }
+          @if (profileError()) {
+            <div class="alert alert-error mb-2">⚠️ {{ profileError() }}</div>
+          }
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" style="display:flex;flex-direction:column;gap:1rem;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+              <div class="form-group">
+                <label class="form-label">Prénom</label>
+                <input class="form-control" formControlName="firstName" type="text">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nom</label>
+                <input class="form-control" formControlName="lastName" type="text">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input class="form-control" formControlName="email" type="email">
+              @if (pf['email'].touched && pf['email'].errors?.['email']) {
+                <span class="field-error">⚠ Email invalide</span>
+              }
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary" [disabled]="savingProfile()">
+                @if (savingProfile()) { <div class="spinner" style="width:16px;height:16px;border-width:2px;"></div> }
+                Mettre à jour
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Change Password -->
+      <div class="card">
+        <div class="card-header"><h3>🔒 Changer le mot de passe</h3></div>
+        <div class="card-body">
+          @if (pwSuccess()) {
+            <div class="alert alert-success mb-2">✓ Mot de passe changé avec succès</div>
+          }
+          @if (pwError()) {
+            <div class="alert alert-error mb-2">⚠️ {{ pwError() }}</div>
+          }
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" style="display:flex;flex-direction:column;gap:1rem;">
+            <div class="form-group">
+              <label class="form-label">Mot de passe actuel *</label>
+              <input class="form-control" formControlName="currentPassword" type="password" placeholder="••••••••">
+              @if (pwf['currentPassword'].touched && pwf['currentPassword'].errors?.['required']) {
+                <span class="field-error">⚠ Champ requis</span>
+              }
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nouveau mot de passe *</label>
+              <input class="form-control" formControlName="newPassword" type="password" placeholder="Min. 8 chars, maj, chiffre, spécial">
+              @if (pwf['newPassword'].touched) {
+                @if (pwf['newPassword'].errors?.['pattern']) {
+                  <span class="field-error">⚠ Doit contenir maj, min, chiffre et caractère spécial</span>
+                } @else if (pwf['newPassword'].valid) {
+                  <span class="field-success">✓ Mot de passe fort</span>
+                }
+              }
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary" [disabled]="savingPw() || passwordForm.invalid">
+                @if (savingPw()) { <div class="spinner" style="width:16px;height:16px;border-width:2px;"></div> }
+                Changer le mot de passe
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- My Recent Activity -->
+      <div class="card">
+        <div class="card-header"><h3>🕐 Mes activités récentes</h3></div>
+        <div class="card-body" style="padding:0;">
+          @if (myLogs()?.content?.length === 0) {
+            <div class="empty-state" style="padding:2rem;">
+              <div class="empty-icon">📭</div>
+              <div class="empty-desc">Aucune activité</div>
+            </div>
+          }
+          @for (log of myLogs()?.content?.slice(0,5); track log.id) {
+            <div style="display:flex;align-items:center;gap:.75rem;padding:.875rem 1.25rem;border-bottom:1px solid var(--grey-100);">
+              <span style="font-size:1.25rem;">{{ getActionIcon(log.action) }}</span>
+              <div style="flex:1;">
+                <div style="font-size:.875rem;font-weight:600;">{{ formatAction(log.action) }}</div>
+                @if (log.entityName) {
+                  <div class="text-sm text-muted">{{ log.entityName }}</div>
+                }
+              </div>
+              <div style="text-align:right;">
+                <span class="badge" [class.badge-success]="log.status === 'SUCCESS'" [class.badge-danger]="log.status === 'FAILURE'">{{ log.status }}</span>
+                <div class="text-sm text-muted mt-1">{{ log.createdAt | date:'dd/MM HH:mm' }}</div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

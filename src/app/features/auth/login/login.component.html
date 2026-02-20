@@ -1,0 +1,218 @@
+<div class="auth-page">
+  <!-- Visual Side -->
+  <div class="auth-visual">
+    <div class="visual-content">
+      <div class="visual-title">
+        Gérez vos<br><span>contacts</span><br>en toute sécurité
+      </div>
+      <p class="visual-desc">
+        Une plateforme complète pour organiser, sécuriser et auditer
+        la gestion de vos contacts professionnels.
+      </p>
+
+      <div class="feature-cards">
+        <div class="feature-card">
+          <div class="feature-icon">🔐</div>
+          <div class="feature-name">Authentification JWT</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📋</div>
+          <div class="feature-name">CRUD Complet</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔍</div>
+          <div class="feature-name">Audit Complet</div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <div class="feature-name">Dashboard Admin</div>
+        </div>
+      </div>
+
+      <div class="visual-dots">
+        <div class="dot active"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Panel -->
+  <div class="auth-panel">
+    <div class="panel-header">
+      <div class="panel-logo">
+        <div class="panel-logo-icon">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/>
+          </svg>
+        </div>
+        <span style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--grey-900);">ContactApp</span>
+      </div>
+
+      <h1 class="panel-title">{{ mode() === 'login' ? 'Connexion' : 'Créer un compte' }}</h1>
+      <p class="panel-subtitle">{{ mode() === 'login' ? 'Accédez à votre espace sécurisé' : 'Rejoignez la plateforme de gestion' }}</p>
+    </div>
+
+    <!-- Tab Switch -->
+    <div class="tab-switch">
+      <button class="tab-btn" [class.active]="mode() === 'login'" (click)="switchMode('login')">Connexion</button>
+      <button class="tab-btn" [class.active]="mode() === 'register'" (click)="switchMode('register')">Inscription</button>
+    </div>
+
+    <!-- Error Alert -->
+    @if (error()) {
+      <div class="alert alert-error fade-in">
+        <span>⚠️</span>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+    <!-- LOGIN FORM -->
+    @if (mode() === 'login') {
+      <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="auth-form">
+        <div class="form-group">
+          <label class="form-label">Identifiant</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">👤</span>
+            <input class="form-control" formControlName="username"
+                   type="text" placeholder="username ou email" autocomplete="username">
+          </div>
+          @if (lf['username'].touched && lf['username'].errors?.['required']) {
+            <span class="field-error">⚠ Identifiant requis</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Mot de passe</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">🔒</span>
+            <input class="form-control" formControlName="password"
+                   [type]="showPassword() ? 'text' : 'password'"
+                   placeholder="••••••••" autocomplete="current-password"
+                   style="padding-right: 3rem;">
+            <button type="button" class="pw-toggle" (click)="togglePassword()">
+              {{ showPassword() ? '🙈' : '👁️' }}
+            </button>
+          </div>
+          @if (lf['password'].touched && lf['password'].errors?.['required']) {
+            <span class="field-error">⚠ Mot de passe requis</span>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-full" [disabled]="loading()">
+          @if (loading()) {
+            <div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>
+          }
+          {{ loading() ? 'Connexion...' : 'Se connecter' }}
+        </button>
+      </form>
+    }
+
+    <!-- REGISTER FORM -->
+    @if (mode() === 'register') {
+      <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="auth-form">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Prénom</label>
+            <input class="form-control" formControlName="firstName" type="text" placeholder="Jean">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nom</label>
+            <input class="form-control" formControlName="lastName" type="text" placeholder="Dupont">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nom d'utilisateur *</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">@</span>
+            <input class="form-control" formControlName="username" type="text"
+                   placeholder="jean_dupont" autocomplete="username">
+          </div>
+          @if (rf['username'].touched) {
+            @if (rf['username'].errors?.['required']) {
+              <span class="field-error">⚠ Username requis</span>
+            } @else if (rf['username'].errors?.['minlength']) {
+              <span class="field-error">⚠ Min. 3 caractères</span>
+            } @else if (rf['username'].errors?.['pattern']) {
+              <span class="field-error">⚠ Lettres, chiffres, _ uniquement</span>
+            } @else if (rf['username'].valid) {
+              <span class="field-success">✓ Username valide</span>
+            }
+          }
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">✉️</span>
+            <input class="form-control" formControlName="email" type="email"
+                   placeholder="jean@exemple.com" autocomplete="email">
+          </div>
+          @if (rf['email'].touched) {
+            @if (rf['email'].errors?.['required']) {
+              <span class="field-error">⚠ Email requis</span>
+            } @else if (rf['email'].errors?.['email']) {
+              <span class="field-error">⚠ Format email invalide</span>
+            } @else if (rf['email'].valid) {
+              <span class="field-success">✓ Email valide</span>
+            }
+          }
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Mot de passe *</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">🔒</span>
+            <input class="form-control" formControlName="password"
+                   [type]="showPassword() ? 'text' : 'password'"
+                   placeholder="Min. 8 chars, maj, chiffre, spécial"
+                   autocomplete="new-password"
+                   style="padding-right: 3rem;"
+                   (input)="updateStrength()">
+            <button type="button" class="pw-toggle" (click)="togglePassword()">
+              {{ showPassword() ? '🙈' : '👁️' }}
+            </button>
+          </div>
+          <!-- Password strength -->
+          <div class="strength-bar">
+            <div class="strength-fill"
+                 [style.width]="strength() + '%'"
+                 [style.background]="strengthColor()"></div>
+          </div>
+          @if (rf['password'].touched) {
+            @if (rf['password'].errors?.['required']) {
+              <span class="field-error">⚠ Mot de passe requis</span>
+            } @else if (rf['password'].errors?.['minlength']) {
+              <span class="field-error">⚠ Min. 8 caractères</span>
+            } @else if (rf['password'].errors?.['pattern']) {
+              <span class="field-error">⚠ Doit contenir maj, min, chiffre et caractère spécial</span>
+            } @else if (rf['password'].valid) {
+              <span class="field-success">✓ Mot de passe fort</span>
+            }
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-full" [disabled]="loading() || registerForm.invalid">
+          @if (loading()) {
+            <div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>
+          }
+          {{ loading() ? 'Création...' : "Créer mon compte" }}
+        </button>
+      </form>
+    }
+
+    <!-- Demo Credentials -->
+    <div class="demo-creds mt-2">
+      <div class="demo-title">🔑 Comptes de démo</div>
+      <div class="demo-row">
+        <span>Admin:</span>
+        <span class="demo-value">admin / Admin&#64;123</span>
+      </div>
+      <div class="demo-row">
+        <span>User:</span>
+        <span class="demo-value">user1 / User&#64;123</span>
+      </div>
+    </div>
+  </div>
+</div>

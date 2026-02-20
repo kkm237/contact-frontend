@@ -1,0 +1,197 @@
+<div class="fade-in">
+  <!-- Header -->
+  <div class="contacts-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h2 class="page-title">Gestion des Utilisateurs</h2>
+      <p class="page-subtitle">{{ page()?.totalElements || 0 }} utilisateurs enregistrés</p>
+    </div>
+    <button class="btn btn-orange" (click)="openCreateModal()">➕ Nouvel utilisateur</button>
+  </div>
+
+  <!-- Search -->
+  <div class="card mb-2">
+    <div class="card-body" style="padding: 1rem;">
+      <div class="search-wrapper" style="max-width: 400px;">
+        <span class="search-icon">🔍</span>
+        <input class="form-control search-input" type="text" placeholder="Rechercher par nom, email, username..."
+               (input)="onSearch($event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  @if (loading()) {
+    <div class="spinner-wrap"><div class="spinner"></div></div>
+  } @else if (!page() || page()!.content.length === 0) {
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-icon">👥</div>
+        <div class="empty-title">Aucun utilisateur trouvé</div>
+      </div>
+    </div>
+  } @else {
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+          <tr>
+            <th>Utilisateur</th>
+            <th>Email</th>
+            <th>Rôle</th>
+            <th>Statut</th>
+            <th>Créé le</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (user of page()!.content; track user.id) {
+              <tr>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <div class="avatar" [class.avatar-orange]="user.role === 'ADMIN'" [class.avatar-blue]="user.role !== 'ADMIN'">
+                      {{ getInitials(user) }}
+                    </div>
+                    <div>
+                      <div style="font-weight:600;">{{ user.firstName || '' }} {{ user.lastName || '' }}</div>
+                      <div class="text-sm text-muted">&#64;{{ user.username }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-sm">{{ user.email }}</td>
+                <td>
+                      <span class="badge" [class.badge-orange]="user.role === 'ADMIN'" [class.badge-blue]="user.role !== 'ADMIN'">
+                        {{ user.role === 'ADMIN' ? '🛡️ Admin' : '👤 User' }}
+                      </span>
+                </td>
+                <td>
+                      <span class="badge" [class.badge-success]="user.enabled" [class.badge-danger]="!user.enabled">
+                        {{ user.enabled ? '✓ Actif' : '✕ Inactif' }}
+                      </span>
+                </td>
+                <td class="text-sm text-muted hide-mobile">{{ user.createdAt | date:'dd/MM/yy' }}</td>
+                <td>
+                  <div class="flex gap-1">
+                    <button class="btn btn-ghost btn-icon btn-sm" (click)="openEditModal(user)" title="Modifier">✏️</button>
+                    <button class="btn btn-danger btn-icon btn-sm"
+                            (click)="confirmDelete(user)"
+                            [disabled]="user.id === currentUserId()"
+                            title="Supprimer">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (page()!.totalPages > 1) {
+        <div class="pagination">
+          <span class="pagination-info">{{ page()!.totalElements }} utilisateurs</span>
+          <div class="pagination-controls">
+            <button class="page-btn" (click)="goToPage(currentPage() - 1)" [disabled]="page()!.first">‹</button>
+            @for (p of getPageNumbers(); track p) {
+              <button class="page-btn" [class.active]="p === currentPage()" (click)="goToPage(p)">{{ p + 1 }}</button>
+            }
+            <button class="page-btn" (click)="goToPage(currentPage() + 1)" [disabled]="page()!.last">›</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Create/Edit Modal -->
+@if (showModal()) {
+  <div class="modal-backdrop" (click)="closeModal($event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>{{ editUser() ? '✏️ Modifier utilisateur' : '➕ Nouvel utilisateur' }}</h3>
+        <button class="modal-close" (click)="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="alert alert-error mb-2">⚠️ {{ formError() }}</div>
+        }
+        <form [formGroup]="userForm" style="display:flex;flex-direction:column;gap:1rem;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="form-group">
+              <label class="form-label">Prénom</label>
+              <input class="form-control" formControlName="firstName" type="text">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Nom</label>
+              <input class="form-control" formControlName="lastName" type="text">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-control" formControlName="email" type="email">
+            @if (uf['email'].touched && uf['email'].errors?.['email']) {
+              <span class="field-error">⚠ Email invalide</span>
+            }
+          </div>
+          @if (!editUser()) {
+            <div class="form-group">
+              <label class="form-label">Username *</label>
+              <input class="form-control" formControlName="username" type="text">
+              @if (uf['username'].touched && uf['username'].errors?.['required']) {
+                <span class="field-error">⚠ Username requis</span>
+              }
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mot de passe *</label>
+              <input class="form-control" formControlName="password" type="password">
+              @if (uf['password'].touched && uf['password'].errors?.['pattern']) {
+                <span class="field-error">⚠ Doit contenir maj, min, chiffre et caractère spécial (@$!%*?&)</span>
+              }
+            </div>
+          }
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="form-group">
+              <label class="form-label">Rôle</label>
+              <select class="form-control" formControlName="role">
+                <option value="USER">Utilisateur</option>
+                <option value="ADMIN">Administrateur</option>
+              </select>
+            </div>
+            @if (editUser()) {
+              <div class="form-group">
+                <label class="form-label">Statut</label>
+                <select class="form-control" formControlName="enabled">
+                  <option [ngValue]="true">Actif</option>
+                  <option [ngValue]="false">Inactif</option>
+                </select>
+              </div>
+            }
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeModal()">Annuler</button>
+        <button class="btn btn-primary" (click)="onSubmit()" [disabled]="saving()">
+          @if (saving()) { <div class="spinner" style="width:16px;height:16px;border-width:2px;"></div> }
+          {{ editUser() ? 'Mettre à jour' : 'Créer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Confirm -->
+@if (deleteTarget()) {
+  <div class="modal-backdrop">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3>🗑️ Supprimer l'utilisateur</h3>
+        <button class="modal-close" (click)="deleteTarget.set(null)">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Supprimer <strong>{{ deleteTarget()!.username }}</strong> ? Tous ses contacts seront supprimés.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="deleteTarget.set(null)">Annuler</button>
+        <button class="btn btn-danger" (click)="onDelete()" [disabled]="saving()">Supprimer</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,183 @@
+<div class="fade-in">
+  <div class="page-header">
+    <h2 class="page-title">📊 Dashboard Administrateur</h2>
+    <p class="page-subtitle">Vue d'ensemble du système en temps réel</p>
+  </div>
+
+  @if (loading()) {
+    <div class="spinner-wrap"><div class="spinner"></div></div>
+  } @else if (stats()) {
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue">👥</div>
+        <div>
+          <div class="stat-number">{{ stats()!.totalUsers || 0 }}</div>
+          <div class="stat-label">Utilisateurs total</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-orange">📋</div>
+        <div>
+          <div class="stat-number">{{ stats()!.totalContacts || 0 }}</div>
+          <div class="stat-label">Contacts total</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-success">✓</div>
+        <div>
+          <div class="stat-number">{{ stats()!.successCount || 0 }}</div>
+          <div class="stat-label">Actions réussies</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-danger">✕</div>
+        <div>
+          <div class="stat-number">{{ stats()!.failureCount || 0 }}</div>
+          <div class="stat-label">Échecs / Tentatives</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-blue">🟢</div>
+        <div>
+          <div class="stat-number">{{ stats()!.activeUsersToday || 0 }}</div>
+          <div class="stat-label">Actifs aujourd'hui</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-orange">📝</div>
+        <div>
+          <div class="stat-number">{{ stats()!.totalLogs || 0 }}</div>
+          <div class="stat-label">Total entrées audit</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard Grid -->
+    <div class="dashboard-grid">
+      <!-- Left column -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <!-- Actions Distribution -->
+        <div class="card">
+          <div class="card-header">
+            <h3>📈 Distribution des actions</h3>
+          </div>
+          <div class="card-body">
+            @if (actionEntries().length === 0) {
+              <p class="text-muted">Aucune donnée disponible</p>
+            }
+            @for (entry of actionEntries(); track entry.key) {
+              <div class="action-bar">
+                <div class="action-icon" [style.background]="getActionBg(entry.key)">{{ getActionIcon(entry.key) }}</div>
+                <div style="flex:1;">
+                  <div style="font-weight:600;font-size:.875rem;">{{ formatAction(entry.key) }}</div>
+                  <div class="progress-bar">
+                    <div class="progress-fill"
+                         [style.width]="getPercent(entry.value) + '%'"
+                         [style.background]="getActionColor(entry.key)"></div>
+                  </div>
+                </div>
+                <span class="action-count">{{ entry.value }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header">
+            <h3>🕐 Activité récente (24h)</h3>
+          </div>
+          <div class="card-body">
+            @if (recentLogs().length === 0) {
+              <div class="empty-state" style="padding:2rem;">
+                <div class="empty-icon">📭</div>
+                <div class="empty-desc">Aucune activité récente</div>
+              </div>
+            }
+            @for (log of recentLogs().slice(0, 8); track log.id) {
+              <div class="activity-item">
+                <div class="activity-dot" [style.background]="log.status === 'SUCCESS' ? 'var(--success)' : log.status === 'FAILURE' ? 'var(--danger)' : 'var(--warning)'"></div>
+                <div class="activity-info">
+                  <div class="activity-action">{{ formatAction(log.action) }} — {{ log.entityName || '—' }}</div>
+                  <div class="activity-meta">{{ log.username }} · {{ log.ipAddress }}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                      <span class="badge" [class.badge-success]="log.status === 'SUCCESS'" [class.badge-danger]="log.status === 'FAILURE'">
+                        {{ log.status }}
+                      </span>
+                  <div class="text-sm text-muted mt-1">{{ log.createdAt | date:'HH:mm' }}</div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <!-- Top Users -->
+        <div class="card">
+          <div class="card-header">
+            <h3>🏆 Top utilisateurs</h3>
+          </div>
+          <div class="card-body">
+            @if (userEntries().length === 0) {
+              <p class="text-muted text-sm">Aucune donnée</p>
+            }
+            @for (entry of userEntries().slice(0, 6); track entry.key; let i = $index) {
+              <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem;">
+                <div style="width:24px;height:24px;border-radius:50%;background:var(--blue-100);color:var(--blue-700);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0;">
+                  {{ i + 1 }}
+                </div>
+                <div class="avatar avatar-blue" style="width:32px;height:32px;font-size:.75rem;">
+                  {{ entry.key.substring(0, 2).toUpperCase() }}
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:600;font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ entry.key }}</div>
+                  <div class="progress-bar" style="margin-top:4px;">
+                    <div class="progress-fill" [style.width]="getUserPercent(entry.value) + '%'" style="background:var(--blue-500);"></div>
+                  </div>
+                </div>
+                <span style="font-weight:700;color:var(--grey-600);font-size:.875rem;">{{ entry.value }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- System Health -->
+        <div class="card">
+          <div class="card-header">
+            <h3>🔒 Sécurité</h3>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:.875rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="text-sm">Taux de succès</span>
+              <span style="font-weight:700;color:var(--success);">{{ getSuccessRate() }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width]="getSuccessRate() + '%'" style="background:var(--success);"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="display:flex;justify-content:space-between;">
+              <span class="text-sm text-muted">Actifs cette semaine</span>
+              <span class="font-bold">{{ stats()!.activeUsersWeek || 0 }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span class="text-sm text-muted">Total logs audit</span>
+              <span class="font-bold">{{ stats()!.totalLogs || 0 }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span class="text-sm text-muted">Échecs connexion</span>
+              <span class="font-bold" style="color:var(--danger);">{{ getLoginFails() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
